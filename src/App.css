@@ -1,0 +1,18 @@
+
+.page {
+    height: 100vh;
+    overflow: hidden;
+    overflow-y: auto;
+}
+
+
+.main-content{
+flex:1;
+overflow-y:auto;
+height:100vh;
+}
+
+body{
+margin:0;
+background:#0f0f0f;
+}

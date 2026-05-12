@@ -1,0 +1,153 @@
+
+.lb-page {
+    min-height: 100vh;
+    padding: 28px 32px 60px;
+    background: #0f0f0f;
+    color: #e5e5e5;
+    font-family: 'DM Sans', sans-serif;
+    box-sizing: border-box;
+}
+
+
+.lb-header { margin-bottom: 24px; }
+
+.lb-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 2rem;
+    font-weight: 800;
+    color: #fff;
+    margin: 0 0 4px;
+    letter-spacing: -0.5px;
+}
+
+.lb-sub {
+    font-size: 13px;
+    color: #555;
+    margin: 0;
+}
+
+
+.lb-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 14px;
+}
+
+
+.lb-card {
+    background: #161616;
+    border: 0.5px solid rgba(255,255,255,0.07);
+    border-radius: 12px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.lb-card-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 12px;
+    border-bottom: 0.5px solid rgba(255,255,255,0.06);
+}
+
+.lb-icon {
+    font-size: 14px;
+    line-height: 1;
+    color: #dc2626;
+}
+
+.lb-card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+}
+
+.lb-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+
+.lb-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 9px 10px;
+    border-radius: 7px;
+    border: 0.5px solid transparent;
+    transition: background 0.12s;
+}
+
+.lb-row:hover { background: rgba(255,255,255,0.03); }
+
+.lb-gold {
+    background: rgba(234,179,8,0.06);
+    border-color: rgba(234,179,8,0.15);
+}
+
+.lb-gold .lb-rank   { color: #eab308; }
+.lb-gold .lb-score  { color: #eab308; }
+
+.lb-silver {
+    background: rgba(148,163,184,0.06);
+    border-color: rgba(148,163,184,0.12);
+}
+
+.lb-silver .lb-rank  { color: #94a3b8; }
+.lb-silver .lb-score { color: #94a3b8; }
+
+.lb-bronze {
+    background: rgba(180,83,9,0.06);
+    border-color: rgba(180,83,9,0.15);
+}
+
+.lb-bronze .lb-rank  { color: #c2693e; }
+.lb-bronze .lb-score { color: #c2693e; }
+
+
+.lb-rank {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: #444;
+    width: 28px;
+    flex-shrink: 0;
+    text-align: center;
+}
+
+.lb-username {
+    flex: 1;
+    font-size: 13px;
+    font-weight: 500;
+    color: #e5e5e5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.lb-score {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: #fff;
+    white-space: nowrap;
+}
+
+.lb-unit {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 11px;
+    font-weight: 400;
+    color: #555;
+}
+
+
+@media (max-width: 600px) {
+    .lb-page { padding: 16px 16px 48px; }
+    .lb-grid { grid-template-columns: 1fr; }
+}
