@@ -1,24 +1,28 @@
 import React, { useState, useEffect } from "react";
 import "../assets/Leaderboards.css";
+import api from '../api/axiosInstance';
+
 const BOARDS = [
-    { key: "topLevel",    label: "Top Level",      unit: "lvl",  icon: "▲" },
-    { key: "topExp",      label: "Top EXP",         unit: "xp",   icon: "✦" },
-    { key: "topStreak",   label: "Top Streak",      unit: "days", icon: "🔥" },
-    { key: "topWorkouts", label: "Most Workouts",   unit: "",     icon: "◆" },
+    { key: "topLevel",    label: "Top Level",    unit: "lvl",  icon: "▲" },
+    { key: "topExp",      label: "Top EXP",      unit: "xp",   icon: "✦" },
+    { key: "topStreak",   label: "Top Streak",   unit: "days", icon: "🔥" },
+    { key: "topWorkouts", label: "Most Workouts",unit: "",     icon: "◆" },
 ];
 const RANK_STYLES = ["lb-gold", "lb-silver", "lb-bronze"];
-
 
 function Leaderboard() {
     const [boards, setBoards] = useState({});
 
     useEffect(() => {
-        fetch("https://sad-backend-armztronggym.onrender.com/users/leaderboard", {
-            headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
-        })
-        .then(res => res.json())
-        .then(data => setBoards(data))
-        .catch(err => console.log(err));
+        const fetchBoards = async () => {
+            try {
+                const { data } = await api.get('/users/leaderboard');
+                setBoards(data);
+            } catch (err) {
+                console.error(err);
+            }
+        };
+        fetchBoards();
     }, []);
 
     const renderBoard = (data, label, unit, icon) => {

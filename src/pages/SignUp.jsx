@@ -1,27 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import { Navigate, NavLink, useNavigate } from "react-router-dom";
 import "../assets/Login.css";
+import api from '../api/axiosInstance';
+import useAuthStore from '../store/useAuthStore';
 
 const passwordRegex = /^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[!@#$%^&*()\-.\+])[a-zA-Z\d!@#$%^&*()\-.\+]{8,}$/;
 const emailRegex = /^[^\s@]+@gmail\.com$/;
 
 function SignUp() {
-    const [username, setUsername] = useState('');
-    const [email, setEmail] = useState('');
-    const [password, setPassword] = useState('');
+    const { isAuthenticated } = useAuthStore();
+    const [username, setUsername]             = useState('');
+    const [email, setEmail]                   = useState('');
+    const [password, setPassword]             = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
-
-    const [spanPwd, setSpanPwd] = useState('');
-    const [spanCPwd, setSpanCPwd] = useState('');
-    const [spanEmail, setSpanEmail] = useState('');
-    const [error, setError] = useState('');
-    const [success, setSuccess] = useState(false);
-    const [loading, setLoading] = useState(false);
+    const [spanPwd, setSpanPwd]               = useState('');
+    const [spanCPwd, setSpanCPwd]             = useState('');
+    const [spanEmail, setSpanEmail]           = useState('');
+    const [error, setError]                   = useState('');
+    const [success, setSuccess]               = useState(false);
+    const [loading, setLoading]               = useState(false);
 
     const navigate = useNavigate();
 
-    const token = localStorage.getItem("token");
-    if (token) return <Navigate to="/dashboard" replace />;
+    if (isAuthenticated) return <Navigate to="/dashboard" replace />;
 
     useEffect(() => {
         if (password === '') setSpanPwd('');
@@ -46,24 +47,16 @@ function SignUp() {
         setError('');
         setLoading(true);
         try {
-            const response = await fetch('https://sad-backend-armztronggym.onrender.com/users/auth/signup', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, email, password })
-            });
-            if (!response.ok) {
-                const data = await response.json();
-                throw new Error(data.message || 'Registration failed');
-            }
+            await api.post('/users/auth/signup', { username, email, password });
             setSuccess(true);
             setTimeout(() => navigate('/login'), 2000);
         } catch (err) {
-            setError(err.message);
+            setError(err.response?.data?.message || 'Registration failed');
         } finally {
             setLoading(false);
         }
     };
-
+    
     if (success) {
         return (
             <div className="auth-page">

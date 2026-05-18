@@ -3,6 +3,7 @@ import '../assets/StartWorkout.css';
 import { Link, useNavigate } from 'react-router-dom';
 import { Doughnut } from 'react-chartjs-2';
 import { ArcElement, Chart as ChartJS, Tooltip, Legend } from "chart.js";
+import api from '../api/axiosInstance';
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
@@ -25,14 +26,7 @@ function StartWorkout() {
 
     async function fetchRoutines() {
         try {
-            const response = await fetch("https://sad-backend-armztronggym.onrender.com/users/startworkout/", {
-                method: "GET",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${localStorage.getItem("token")}`
-                }
-            });
-            const data = await response.json();
+            const { data } = await api.get('/users/startworkout/');
             setRoutineList(data.routines);
         } catch (err) {
             console.error(err);
@@ -43,15 +37,9 @@ function StartWorkout() {
         const confirmed = confirm("Are you sure you want to delete this workout?");
         if (confirmed) {
             try {
-                const response = await fetch(`https://sad-backend-armztronggym.onrender.com/users/startworkout/`, {
-                    method: "DELETE",
-                    headers: {
-                        "Content-Type": "application/json",
-                        Authorization: `Bearer ${localStorage.getItem("token")}`
-                    },
-                    body: JSON.stringify({ routineId })
+                const { data } = await api.delete('/users/startworkout/', {
+                    data: { routineId }   // axios DELETE body goes under `data` key
                 });
-                const data = await response.json();
                 setRoutineList(data.routines);
                 if (selectedRoutine?._id === routineId) setSelectedRoutine(null);
             } catch (err) {

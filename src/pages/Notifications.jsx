@@ -1,9 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import '../assets/Notif.css';
-
-const API_BASE = 'https://sad-backend-armztronggym.onrender.com/users/notifications';
-
-const getToken = () => localStorage.getItem('token');
+import api from '../api/axiosInstance';
 
 const TABS = [
     { key: "all",             label: "All" },
@@ -88,14 +85,10 @@ function Notifications() {
     useEffect(() => {
         const fetchNotifications = async () => {
             try {
-                const res = await fetch(API_BASE, {
-                    headers: { Authorization: `Bearer ${getToken()}` },
-                });
-                if (!res.ok) throw new Error(`Error ${res.status}`);
-                const data = await res.json();
+                const { data } = await api.get('/users/notifications');
                 setNotifications(data);
             } catch (err) {
-                setError(err.message);
+                setError(err.response?.data?.message || err.message);
             } finally {
                 setLoading(false);
             }
@@ -118,19 +111,12 @@ function Notifications() {
 
     async function handleAccept(notif) {
         const isFriend = notif.type === "friend_request";
-        const url      = isFriend ? `${API_BASE}/friend/accept` : `${API_BASE}/invite/accept`;
+        const url      = isFriend
+            ? '/users/notifications/friend/accept'
+            : '/users/notifications/invite/accept';
 
         try {
-            const res = await fetch(url, {
-                method:  "POST",
-                headers: {
-                    "Content-Type":  "application/json",
-                    Authorization:   `Bearer ${getToken()}`,
-                },
-                body: JSON.stringify({ userId: notif.userId }),
-            });
-            if (!res.ok) throw new Error(`Error ${res.status}`);
-
+            await api.post(url, { userId: notif.userId });
             setNotifications(prev => prev.map(n =>
                 n.id === notif.id
                     ? {
@@ -141,28 +127,21 @@ function Notifications() {
                     : n
             ));
         } catch (err) {
-            console.error("Accept failed:", err.message);
+            console.error("Accept failed:", err.response?.data?.message || err.message);
         }
     }
 
     async function handleDecline(notif) {
         const isFriend = notif.type === "friend_request";
-        const url      = isFriend ? `${API_BASE}/friend/decline` : `${API_BASE}/invite/decline`;
+        const url      = isFriend
+            ? '/users/notifications/friend/decline'
+            : '/users/notifications/invite/decline';
 
         try {
-            const res = await fetch(url, {
-                method:  "POST",
-                headers: {
-                    "Content-Type":  "application/json",
-                    Authorization:   `Bearer ${getToken()}`,
-                },
-                body: JSON.stringify({ userId: notif.userId }),
-            });
-            if (!res.ok) throw new Error(`Error ${res.status}`);
-
+            await api.post(url, { userId: notif.userId });
             setNotifications(prev => prev.filter(n => n.id !== notif.id));
         } catch (err) {
-            console.error("Decline failed:", err.message);
+            console.error("Decline failed:", err.response?.data?.message || err.message);
         }
     }
 

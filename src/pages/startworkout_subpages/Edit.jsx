@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { Doughnut } from "react-chartjs-2";
 import { ArcElement, Chart as ChartJS, Tooltip, Legend } from "chart.js";
 import "../../assets/Add.css";
+import api from '../../api/axiosInstance';
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
@@ -30,10 +31,8 @@ function EditWorkout() {
 
     async function fetchRoutine() {
         try {
-            const res = await fetch(`https://sad-backend-armztronggym.onrender.com/users/startworkout/${id}`, {
-                headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
-            });
-            const data = await res.json();
+            const res = await api.get(`/users/startworkout/${id}`);
+            const data = res.data;
             if (data.routine) {
                 setRoutineName(data.routine.routineName);
                 setExercises(data.routine.exercises || []);
@@ -81,14 +80,7 @@ function EditWorkout() {
             return;
         }
         try {
-            await fetch(`https://sad-backend-armztronggym.onrender.com/users/startworkout/${id}`, {
-                method: "PATCH",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${localStorage.getItem("token")}`
-                },
-                body: JSON.stringify({ routineName, exercises, dayAssigned, timeAssigned })
-            });
+            await api.patch(`/users/startworkout/${id}`, { routineName, exercises, dayAssigned, timeAssigned });
             navigate("/startworkout");
         } catch (err) {
             console.error(err);

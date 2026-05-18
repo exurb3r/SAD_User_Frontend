@@ -15,13 +15,19 @@ import {
   ArcElement,
 } from "chart.js";
 
+import useAuthStore from '../store/useAuthStore';
+import api from '../api/axiosInstance';
+
 ChartJS.register(RadialLinearScale, ArcElement, CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend);
 
 function Progress() {
+  const { user, game} = useAuthStore();
+
+  const level = game?.level || 0;
+  const exp = game?.exp_points || 0;
+  const currentStreak = game?.currentStreak || 0;
+
   const [period, setPeriod] = useState("week");
-  const [level, setLevel] = useState();
-  const [exp, setExp] = useState();
-  const [currentStreak, setCurrentStreak] = useState();
   const [highestStreak, setHighestStreak] = useState();
   const [recentAchievements, setRecentAchievements] = useState([]);
   const [workoutCounts, setWorkoutCounts] = useState([]);
@@ -41,32 +47,24 @@ function Progress() {
   };
 
   const loadProgress = async () => {
-    try {
-      const token = localStorage.getItem("token");
-      const res = await fetch(`https://sad-backend-armztronggym.onrender.com/users/progress/${period}`, {
-        headers: { Authorization: `Bearer ${token}` }
-      });
-      const data = await res.json();
-      if (res.ok) {
-        setLevel(data.level);
-        setExp(data.exp);
-        setCurrentStreak(data.currentStreak);
-        setHighestStreak(data.highestStreak);
-        setRecentAchievements(data.recentAchievements);
-        setWorkoutCounts(data.workoutCounts);
-        setHourCounts(data.hourCounts);
-        setWorkoutDistribution(data.workoutDistribution);
-        setRoutineHistory(data.routineHistory);
-        setMaxBarValue(Math.max(...data.workoutCounts, ...data.hourCounts) + 1);
-        setHeatmapData(data.routineHistory.map(r => ({
-          date: r.dateCompleted,
-          count: r.exercises.length
-        })));
+      try {
+          const { data } = await api.get(`/users/progress/${period}`);
+          setHighestStreak(data.highestStreak);
+          setRecentAchievements(data.recentAchievements);
+          setWorkoutCounts(data.workoutCounts);
+          setHourCounts(data.hourCounts);
+          setWorkoutDistribution(data.workoutDistribution);
+          setRoutineHistory(data.routineHistory);
+          setMaxBarValue(Math.max(...data.workoutCounts, ...data.hourCounts) + 1);
+          setHeatmapData(data.routineHistory.map(r => ({
+              date: r.dateCompleted,
+              count: r.exercises.length
+          })));
+      } catch (err) {
+          console.error("Error loading progress:", err);
       }
-    } catch (err) {
-      console.error("Error loading progress:", err);
-    }
   };
+
 
   const totalWorkouts = workoutCounts.reduce((a, b) => a + b, 0);
   const highestWorkout = Math.max(...workoutCounts, 0);

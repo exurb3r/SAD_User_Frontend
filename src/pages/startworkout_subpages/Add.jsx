@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Doughnut } from "react-chartjs-2";
 import { ArcElement, Chart as ChartJS, Tooltip, Legend } from "chart.js";
 import "../../assets/Add.css";
+import api from '../../api/axiosInstance';
 
 ChartJS.register(ArcElement, Tooltip, Legend);
 
@@ -58,15 +59,7 @@ function AddWorkout() {
             return;
         }
         try {
-            const response = await fetch("https://sad-backend-armztronggym.onrender.com/users/startworkout/add", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${localStorage.getItem("token")}`
-                },
-                body: JSON.stringify({ routineName, exercises, dayAssigned, timeAssigned })
-            });
-            await response.json();
+            await api.post('/users/startworkout/add', { routineName, exercises, dayAssigned, timeAssigned });
             navigate("/startworkout");
         } catch (err) {
             console.error(err);

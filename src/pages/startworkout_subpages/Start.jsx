@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import "../../assets/StartWorkout.css";
+import api from '../../api/axiosInstance';
+import useAuthStore from '../../store/useAuthStore';
 
 function StartingWorkout() {
     const navigate = useNavigate();
@@ -26,10 +28,8 @@ function StartingWorkout() {
 
     async function fetchRoutine() {
         try {
-            const res = await fetch(`https://sad-backend-armztronggym.onrender.com/users/startworkout/${id}`, {
-                headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
-            });
-            const data = await res.json();
+            const res = await api.get(`/users/startworkout/${id}`);
+            const data = res.data;
             if (data.routine) {
                 setRoutineName(data.routine.routineName);
                 setExercises(data.routine.exercises || []);
@@ -59,6 +59,8 @@ function StartingWorkout() {
     function handlePause()  { setIsPaused(true); }
     function handleResume() { setIsPaused(false); }
 
+    const { setGame, game } = useAuthStore();
+
     async function handleDone() {
         if (!isRunning || completedExercises.length === 0) return;
         if (!confirm("Submit this workout?")) return;
@@ -67,27 +69,25 @@ function StartingWorkout() {
         setIsPaused(false);
 
         try {
-            const response = await fetch("https://sad-backend-armztronggym.onrender.com/users/startworkout/finishworkout", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Authorization: `Bearer ${localStorage.getItem("token")}`,
-                },
-                body: JSON.stringify({
-                    routineId: id,
-                    timeSpent: seconds,
-                    numberOfWorkout: exercises.length,
-                    numberOfFinished: completedExercises.length,
-                    workoutList: completedExercises.map(i => exercises[i]),
-                }),
+            const { data } = await api.post('/users/startworkout/finishworkout', {
+                routineId: id,
+                timeSpent: seconds,
+                numberOfWorkout: exercises.length,
+                numberOfFinished: completedExercises.length,
+                workoutList: completedExercises.map(i => exercises[i]),
             });
-            const data = await response.json();
-            if (!response.ok) { alert(data.message || "Failed to record workout."); return; }
+
+            setGame({
+                ...game,
+                level: data.newLevel,
+                exp_points: data.remainingExp,
+            });
+
             alert(`Workout Complete!\n\n+${data.expGained} XP  ·  ${data.completionRate}% done  ·  x${data.multiplier}${data.leveledUp ? "\n\n🎉 Level Up!" : ""}`);
             navigate("/startworkout");
         } catch (err) {
             console.error(err);
-            alert("Server error.");
+            alert(err.response?.data?.message || "Server error.");
         }
     }
 

@@ -14,6 +14,8 @@ import {
   Tooltip,
   Legend,
 } from "chart.js";
+import useAuthStore from '../store/useAuthStore';
+import api from '../api/axiosInstance';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, Title, Tooltip, Legend, ArcElement);
 
@@ -32,13 +34,13 @@ function SectionTitle({ children }) {
 }
 
 function Dashboard() {
-    const [username, setUsername] = useState('');
-    const [membership, setMembership] = useState('');
-    const [currentStreak, setCurrentStreak] = useState(0);
-    const [membershipDuration, setMembershipDuration] = useState(0);
+    const { user, game} = useAuthStore();
+
+    const currentStreak = game?.currentStreak || 0;
+    const level = game?.level || 0;
+    const exp = game?.exp_points || 0;
+
     const [recentAchievements, setRecentAchievements] = useState([]);
-    const [exp, setExp] = useState(0);
-    const [level, setLevel] = useState(0);
     const [notifications, setNotifications] = useState([]);
     const [barData, setBarData] = useState([]);
     const [barData2, setBarData2] = useState([]);
@@ -49,36 +51,27 @@ function Dashboard() {
     const [focus, setFocus] = useState([]);
     const [expGained, setExpGained] = useState(0);
 
-    useEffect(() => { loadUserData(); }, []);
+    const activeMembership = user?.membershipStatus?.[0] || {};
+    const membership = activeMembership.category || 'No Membership';
+    const membershipDuration = activeMembership.remainingDays || 0;
 
-    const loadUserData = async () => {
+    useEffect(() => { loadDashboardData(); }, []);
+
+    const loadDashboardData = async () => {
         try {
-            const token = localStorage.getItem("token");
-            const response = await fetch('https://sad-backend-armztronggym.onrender.com/users/dashboard', {
-                method: 'GET',
-                headers: { 'Authorization': `Bearer ${token}` },
-            });
-            const data = await response.json();
-            if (response.ok) {
-                setUsername(data.username);
-                setMembership(data.membership);
-                setCurrentStreak(data.currentStreak);
-                setMembershipDuration(data.membershipDuration);
-                setRecentAchievements(data.recentAchievements);
-                setExp(data.exp);
-                setLevel(data.level);
-                setNotifications(data.notifications);
-                setBarData(data.weeklyWorkouts);
-                setBarData2(data.weeklyHours);
-                setDoughnutData(data.workoutDistribution);
-                setMaxBarValue(Math.max(...data.weeklyWorkouts, ...data.weeklyHours) + 1);
-                setNumberOfWorkouts(data.numberOfWorkouts);
-                setDuration(Math.ceil((data.duration / 60) * 100) / 100);
-                setFocus(data.focus);
-                setExpGained(data.expGained);
-            }
+            const { data } = await api.get('/users/dashboard');
+            setRecentAchievements(data.recentAchievements);
+            setNotifications(data.notifications);
+            setBarData(data.weeklyWorkouts);
+            setBarData2(data.weeklyHours);
+            setDoughnutData(data.workoutDistribution);
+            setMaxBarValue(Math.max(...data.weeklyWorkouts, ...data.weeklyHours) + 1);
+            setNumberOfWorkouts(data.numberOfWorkouts);
+            setDuration(Math.ceil((data.duration / 60) * 100) / 100);
+            setFocus(data.focus);
+            setExpGained(data.expGained);
         } catch (error) {
-            console.error('Error fetching user data:', error);
+            console.error('Error fetching dashboard data:', error);
         }
     };
 
@@ -90,7 +83,7 @@ function Dashboard() {
             <div className="dashboard-header">
                 <div>
                     <h1 className="dashboard-title">Dashboard</h1>
-                    <p className="dashboard-greeting">Welcome back, <span>{username}</span></p>
+                    <p className="dashboard-greeting">Welcome back, <span>{user?.username}</span></p>
                 </div>
                 <Link to="/startworkout">
                     <button className="start-btn">+ Start Workout</button>

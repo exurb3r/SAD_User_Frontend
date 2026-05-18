@@ -8,6 +8,7 @@ import {
     BarElement, ArcElement, Tooltip, Legend
 } from "chart.js";
 import '../assets/FriendProfile.css';
+import api from '../api/axiosInstance';
 
 ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend);
 
@@ -15,9 +16,8 @@ const TABS = ["overview", "stats", "achievements", "routine"];
 const TAB_LABELS = { overview: "Overview", stats: "Stats", achievements: "Achievements", routine: "Shared Routines" };
 
 function FriendProfile() {
-    const { id }       = useParams();
-    const navigate     = useNavigate();
-    const token        = localStorage.getItem("token");
+    const { id }   = useParams();
+    const navigate = useNavigate();
 
     const [tab, setTab]                         = useState("overview");
     const [loading, setLoading]                 = useState(true);
@@ -28,26 +28,16 @@ function FriendProfile() {
     const [sharedRoutines, setSharedRoutines]   = useState([]);
     const [workoutsPerWeek, setWorkoutsPerWeek] = useState([0,0,0,0,0,0,0]);
     const [workoutDist, setWorkoutDist]         = useState([0,0,0,0,0,0]);
-
-
-    const [isFriend, setIsFriend]         = useState(false);
-    const [requestSent, setRequestSent]   = useState(false);
-
-
-    const [showInvite, setShowInvite]   = useState(false);
-    const [inviteData, setInviteData]   = useState({ date: "", time: "", message: "" });
+    const [isFriend, setIsFriend]               = useState(false);
+    const [requestSent, setRequestSent]         = useState(false);
+    const [showInvite, setShowInvite]           = useState(false);
+    const [inviteData, setInviteData]           = useState({ date: "", time: "", message: "" });
 
     useEffect(() => {
-        const fetch_ = async () => {
+        const fetchProfile = async () => {
             try {
                 setLoading(true);
-
-                const res = await fetch(`https://sad-backend-armztronggym.onrender.com/users/profile/view/${id}`, {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                if (!res.ok) throw new Error(`Error ${res.status}`);
-                const data = await res.json();
-
+                const { data } = await api.get(`/users/profile/view/${id}`);
                 setProfile({
                     username: data.username,
                     level:    data.level,
@@ -56,42 +46,34 @@ function FriendProfile() {
                     motto:    data.motto,
                     joined:   new Date(data.joined).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
                     streak:   data.streak,
+                    email:    data.email,
                 });
-                setFriends(data.friends           || []);
-                setAchievements(data.achievements  || []);
-                setSharedRoutines(data.sharedRoutines || []);
-                setWorkoutsPerWeek(data.weeklyWorkouts    || [0,0,0,0,0,0,0]);
-                setWorkoutDist(data.workoutDistribution   || [0,0,0,0,0,0]);
-                setIsFriend(data.isFriend       ?? false);
-                setRequestSent(data.requestSent ?? false);
-
+                setFriends(data.friends                     || []);
+                setAchievements(data.achievements           || []);
+                setSharedRoutines(data.sharedRoutines       || []);
+                setWorkoutsPerWeek(data.weeklyWorkouts      || [0,0,0,0,0,0,0]);
+                setWorkoutDist(data.workoutDistribution     || [0,0,0,0,0,0]);
+                setIsFriend(data.isFriend                   ?? false);
+                setRequestSent(data.requestSent             ?? false);
             } catch (err) {
-                setError(err.message);
+                setError(err.response?.data?.message || err.message);
             } finally {
                 setLoading(false);
             }
         };
-        fetch_();
-    }, [id, token]);
+        fetchProfile();
+    }, [id]);
 
     const addFriend = async () => {
         try {
-            await fetch("https://sad-backend-armztronggym.onrender.com/users/community/addfriend", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-                body: JSON.stringify({ email: profile.email })
-            });
+            await api.post('/users/community/addfriend', { email: profile.email });
             setRequestSent(true);
         } catch (err) { console.error(err); }
     };
 
     const cancelRequest = async () => {
         try {
-            await fetch("https://sad-backend-armztronggym.onrender.com/users/community/cancelrequest", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-                body: JSON.stringify({ email: profile.email })
-            });
+            await api.post('/users/community/cancelrequest', { email: profile.email });
             setRequestSent(false);
         } catch (err) { console.error(err); }
     };
@@ -99,21 +81,14 @@ function FriendProfile() {
     const unfriend = async () => {
         if (!confirm(`Remove ${profile.username} as a friend?`)) return;
         try {
-            await fetch(`https://sad-backend-armztronggym.onrender.com/users/profile/unfriend/${id}`, {
-                method: "DELETE",
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            await api.delete(`/users/profile/unfriend/${id}`);
             setIsFriend(false);
         } catch (err) { console.error(err); }
     };
 
     const sendInvite = async () => {
         try {
-            await fetch("https://sad-backend-armztronggym.onrender.com/users/profile/invite", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-                body: JSON.stringify({ friendId: id, ...inviteData })
-            });
+            await api.post('/users/profile/invite', { friendId: id, ...inviteData });
             setShowInvite(false);
             setInviteData({ date: "", time: "", message: "" });
         } catch (err) { console.error(err); }
@@ -162,7 +137,7 @@ function FriendProfile() {
             borderRadius: 4
         }]
     };
-
+    
     return (
         <div className="fp-page">
 

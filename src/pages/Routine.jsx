@@ -1,12 +1,6 @@
 import React, { useState, useEffect, useCallback } from "react";
 import "../assets/GymCalendar.css";
-
-const API = "https://sad-backend-armztronggym.onrender.com/users/gymcalendar";
-const token = () => localStorage.getItem("token");
-const authHeaders = () => ({
-  "Content-Type": "application/json",
-  Authorization: `Bearer ${token()}`
-});
+import api from '../api/axiosInstance';
 
 const MONTH_NAMES = ["January","February","March","April","May","June",
                      "July","August","September","October","November","December"];
@@ -27,17 +21,17 @@ const fmtTime = (t) => {
 
 function Routine() {
   const today = new Date();
-  const [view,         setView]         = useState("month");
-  const [currentYear,  setCurrentYear]  = useState(today.getFullYear());
-  const [currentMonth, setCurrentMonth] = useState(today.getMonth());
-  const [weekStart,    setWeekStart]    = useState(getWeekStart(today));
-  const [selectedDay,  setSelectedDay]  = useState(null);
-  const [showForm,     setShowForm]     = useState(false);
-  const [editingEvent, setEditingEvent] = useState(null);
-  const [deletingEvent,setDeletingEvent]= useState(null);
-  const [saving,       setSaving]       = useState(false);
-  const [errors,       setErrors]       = useState({});
-  const [formData,     setFormData]     = useState({ title: "", date: "", time: "", description: "" });
+  const [view,          setView]          = useState("month");
+  const [currentYear,   setCurrentYear]   = useState(today.getFullYear());
+  const [currentMonth,  setCurrentMonth]  = useState(today.getMonth());
+  const [weekStart,     setWeekStart]     = useState(getWeekStart(today));
+  const [selectedDay,   setSelectedDay]   = useState(null);
+  const [showForm,      setShowForm]      = useState(false);
+  const [editingEvent,  setEditingEvent]  = useState(null);
+  const [deletingEvent, setDeletingEvent] = useState(null);
+  const [saving,        setSaving]        = useState(false);
+  const [errors,        setErrors]        = useState({});
+  const [formData,      setFormData]      = useState({ title: "", date: "", time: "", description: "" });
 
   const [allEvents,        setAllEvents]        = useState([]);
   const [personalEvents,   setPersonalEvents]   = useState([]);
@@ -58,11 +52,10 @@ function Routine() {
 
   const loadData = useCallback(async () => {
     try {
-      const res  = await fetch(API, { headers: authHeaders() });
-      const data = await res.json();
-      setAllEvents(data.events         || []);
+      const { data } = await api.get('/users/gymcalendar');
+      setAllEvents(data.events              || []);
       setPersonalEvents(data.personalEvents || []);
-      setGymEvents(data.gymEvents      || []);
+      setGymEvents(data.gymEvents           || []);
       setMembershipEvents(data.membershipEvents || []);
     } catch (err) {
       console.error("Load failed:", err);
@@ -177,17 +170,9 @@ function Routine() {
     setSaving(true);
     try {
       if (editingEvent) {
-        await fetch(`${API}/${editingEvent._id}`, {
-          method: "PATCH",
-          headers: authHeaders(),
-          body: JSON.stringify(formData)
-        });
+        await api.patch(`/users/gymcalendar/${editingEvent._id}`, formData);
       } else {
-        await fetch(API, {
-          method: "POST",
-          headers: authHeaders(),
-          body: JSON.stringify(formData)
-        });
+        await api.post('/users/gymcalendar', formData);
       }
       await loadData();
       setShowForm(false);
@@ -203,10 +188,7 @@ function Routine() {
     if (!deletingEvent) return;
     setSaving(true);
     try {
-      await fetch(`${API}/${deletingEvent._id}`, {
-        method: "DELETE",
-        headers: authHeaders()
-      });
+      await api.delete(`/users/gymcalendar/${deletingEvent._id}`);
       await loadData();
       setDeletingEvent(null);
     } catch (err) {
@@ -224,7 +206,7 @@ function Routine() {
     if (t === "invite")  return "dot-invite";
     return "dot-personal";
   }
-
+  
   const selectedDayEvents    = selectedDay ? getPersonalForDay(selectedDay)   : [];
   const selectedDayGym       = selectedDay ? getGymForDay(selectedDay)        : [];
   const selectedDayMembership= selectedDay ? getMembershipForDay(selectedDay) : [];

@@ -9,48 +9,47 @@ import {
   FiBarChart2, 
   FiUsers, 
   FiUser, 
-  FiSettings 
+  FiSettings,
+  FiBell,
+  FiGlobe
 } from "react-icons/fi";
 import './SideBar.css';
 
 export default function Sidebar({ isOpen, onClose }) {
-    const token = localStorage.getItem("token");
 
     const sections = [
         {
             label: "Main",
             links: [
-                { path: "dashboard", label: "Dashboard", icon: <FiHome/> },
-                { path: "startworkout", label: "Start Workout", icon: <FiActivity/> },
-                { path: "routine", label: "Gym Calendar", icon: <FiCalendar/> },
-                { path: "notes", label: "My Fitness List", icon: <FiList/> },
+                { path: "dashboard",       label: "Dashboard",       icon: <FiHome/>      },
+                { path: "startworkout",    label: "Start Workout",   icon: <FiActivity/>  },
+                { path: "routine",         label: "Gym Calendar",    icon: <FiCalendar/>  },
+                { path: "notes",           label: "My Fitness List", icon: <FiList/>      },
             ]
         },
         {
             label: "Track",
             links: [
-                { path: "progress", label: "My Progress", icon: <FiBarChart2/> },
-                { path: "gymloginhistory", label: "Gym Status", icon: <FiActivity/> },
-                { path: "leaderboard", label: "Leaderboards", icon: <FiUsers/> },
-                { path: "community", label: "Community", icon: <FiUsers/> },
+                { path: "progress",        label: "My Progress",     icon: <FiBarChart2/> },
+                { path: "gymloginhistory", label: "Gym Status",      icon: <FiActivity/>  },
+                { path: "leaderboard",     label: "Leaderboards",    icon: <FiUsers/>     },
+                { path: "community",       label: "Community",       icon: <FiGlobe/>     },
             ]
         },
         {
             label: "Account",
             links: [
-                { path: "notifications", label: "Notifications"},
-                { path: "profile", label: "Profile", icon: <FiUser/> },
-                { path: "settings", label: "Settings", icon: <FiSettings/> },
+                { path: "notifications",   label: "Notifications",   icon: <FiBell/>      },
+                { path: "profile",         label: "Profile",         icon: <FiUser/>      },
+                { path: "settings",        label: "Settings",        icon: <FiSettings/>  },
             ]
         }
     ];
 
-    if (!token) return null;
-
     return (
         <aside className={`sidebar ${isOpen ? "open" : ""}`}>
             <div className="sidebar-brand">
-                <img src={logo} alt="Armzstrong Logo" className="sidebar-logo" />
+                <img src={logo} alt="Armztrong Logo" className="sidebar-logo" />
                 <div>
                     <h2 className="sidebar-title">Armztrong</h2>
                     <p className="sidebar-sub">Fitness Tracker</p>
@@ -69,9 +68,9 @@ export default function Sidebar({ isOpen, onClose }) {
                                     isActive ? "sidebar-link active" : "sidebar-link"
                                 }
                                 onClick={onClose}
-                                >
-                                    <span className="sidebar-icon">{link.icon}</span>
-                                    <span>{link.label}</span>
+                            >
+                                <span className="sidebar-icon">{link.icon}</span>
+                                <span>{link.label}</span>
                             </NavLink>
                         ))}
                     </div>

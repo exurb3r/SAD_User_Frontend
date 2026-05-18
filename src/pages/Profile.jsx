@@ -14,74 +14,74 @@ import {
     Legend
 } from "chart.js";
 
+import useAuthStore from '../store/useAuthStore';
+import api from '../api/axiosInstance';
+
 ChartJS.register(CategoryScale, LinearScale, BarElement, ArcElement, Tooltip, Legend);
 
 const TABS = ["overview", "stats", "friends", "achievements", "routine"];
 const TAB_LABELS = { overview: "Overview", stats: "Stats", friends: "Friends", achievements: "Achievements", routine: "Shared Routines" };
 
 function Profile() {
+    const { user, game } = useAuthStore();
     const navigate = useNavigate();
     const [tab, setTab] = useState("overview");
     const [showEdit, setShowEdit] = useState(false);
     const [showInvite, setShowInvite] = useState(false);
     const [selectedFriend, setSelectedFriend] = useState(null);
 
-    const token = localStorage.getItem("token");
-
-    const [profile, setProfile] = useState({ username: "", level: 1, exp: 0, expNext: 100, motto: "", joined: "", streak: 0 });
-    const [friends, setFriends] = useState([]);
-    const [achievements, setAchievements] = useState([]);
-    const [sharedRoutines, setSharedRoutines] = useState([]);
-    const [workoutsPerWeek, setWorkoutsPerWeek] = useState([0,0,0,0,0,0,0]);
+    const [profile, setProfile] = useState({
+        expNext: 100,
+        motto:   "",
+        joined:  "",
+    });
+    const [friends,           setFriends]           = useState([]);
+    const [achievements,      setAchievements]      = useState([]);
+    const [sharedRoutines,    setSharedRoutines]     = useState([]);
+    const [workoutsPerWeek,   setWorkoutsPerWeek]    = useState([0,0,0,0,0,0,0]);
     const [workoutDistribution, setWorkoutDistribution] = useState([0,0,0,0,0,0]);
 
-    const [editData, setEditData] = useState({ username: "", email: "", password: "", motto: "" });
+    const [editData,   setEditData]   = useState({ username: user?.username || "", email: "", password: "", motto: "" });
     const [inviteData, setInviteData] = useState({ date: "", time: "", message: "" });
 
     useEffect(() => {
         const fetchProfile = async () => {
             try {
-                const res = await fetch("https://sad-backend-armztronggym.onrender.com/users/profile", {
-                    headers: { Authorization: `Bearer ${token}` }
-                });
-                const data = await res.json();
+                const { data } = await api.get('/users/profile');
                 setProfile({
-                    username: data.username,
-                    level: data.level,
-                    exp: data.exp,
                     expNext: data.expNext,
-                    motto: data.motto,
-                    joined: new Date(data.joined).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
-                    streak: data.streak
+                    motto:   data.motto,
+                    joined:  new Date(data.joined).toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
                 });
-                setFriends(data.friends || []);
-                setAchievements(data.achievements || []);
+                setFriends(data.friends               || []);
+                setAchievements(data.achievements     || []);
                 setSharedRoutines(data.sharedRoutines || []);
-                setWorkoutsPerWeek(data.weeklyWorkouts || [0,0,0,0,0,0,0]);
+                setWorkoutsPerWeek(data.weeklyWorkouts        || [0,0,0,0,0,0,0]);
                 setWorkoutDistribution(data.workoutDistribution || [0,0,0,0,0,0]);
-            } catch (err) { console.log(err); }
+            } catch (err) {
+                console.error(err);
+            }
         };
         fetchProfile();
-    }, [token]);
+    }, []);
 
-    const expPercent = profile.expNext ? Math.round((profile.exp / profile.expNext) * 100) : 0;
+    const expPercent = profile.expNext
+        ? Math.min(Math.round((game?.exp_points / profile.expNext) * 100), 100)
+        : 0;
 
     const handleEditChange = (e) => setEditData({ ...editData, [e.target.name]: e.target.value });
 
     const saveProfile = async () => {
         try {
-            await fetch("https://sad-backend-armztronggym.onrender.com/users/profile/edit", {
-                method: "PATCH",
-                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-                body: JSON.stringify(editData)
-            });
+            await api.patch('/users/profile/edit', editData);
             setProfile(prev => ({
                 ...prev,
-                username: editData.username || prev.username,
-                motto: editData.motto || prev.motto
+                motto: editData.motto || prev.motto,
             }));
             setShowEdit(false);
-        } catch (err) { console.log(err); }
+        } catch (err) {
+            console.error(err);
+        }
     };
 
     const openInvite = (friend) => {
@@ -92,23 +92,23 @@ function Profile() {
 
     const unfriend = async (friendId) => {
         try {
-            await fetch(`https://sad-backend-armztronggym.onrender.com/users/profile/unfriend/${friendId}`, {
-                method: "DELETE",
-                headers: { Authorization: `Bearer ${token}` }
-            });
+            await api.delete(`/users/profile/unfriend/${friendId}`);
             setFriends(prev => prev.filter(f => f.userId !== friendId));
-        } catch (err) { console.log(err); }
+        } catch (err) {
+            console.error(err);
+        }
     };
 
     const sendInvite = async () => {
         try {
-            await fetch("https://sad-backend-armztronggym.onrender.com/users/profile/invite", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-                body: JSON.stringify({ friendId: selectedFriend.userId, ...inviteData })
+            await api.post('/users/profile/invite', {
+                friendId: selectedFriend.userId,
+                ...inviteData
             });
             setShowInvite(false);
-        } catch (err) { console.log(err); }
+        } catch (err) {
+            console.error(err);
+        }
     };
 
     const chartAxisStyle = { ticks: { color: '#555' }, grid: { color: 'rgba(255,255,255,0.04)' } };
@@ -136,18 +136,16 @@ function Profile() {
 
     return (
         <div className="pf-page">
-
-            {/* Profile card */}
             <div className="pf-card pf-identity-card">
                 <div className="pf-identity-upper">
                     <div className="pf-avatar">
-                        <span>{profile.username?.[0]?.toUpperCase() || "?"}</span>
+                        <span>{user.username?.[0]?.toUpperCase() || "?"}</span>
                     </div>
                     <div className="pf-identity-info">
                         <div className="pf-identity-row">
-                            <span className="pf-username">{profile.username}</span>
-                            <span className="pf-level-badge">Lvl {profile.level}</span>
-                            <span className="pf-xp-badge">{profile.exp?.toLocaleString()} xp</span>
+                            <span className="pf-username">{user?.username}</span>
+                            <span className="pf-level-badge">Lvl {game?.level}</span>
+                            <span className="pf-xp-badge">{game.exp_points?.toLocaleString()} xp</span>
                             <button className="pf-btn-edit" onClick={() => setShowEdit(true)}>Edit Profile</button>
                         </div>
                         <p className="pf-motto">{profile.motto || "No motto set yet"}</p>
@@ -156,7 +154,7 @@ function Profile() {
                             <span>·</span>
                             <span>{friends.length} friends</span>
                             <span>·</span>
-                            <span>{profile.streak} day streak</span>
+                            <span>{game?.currentStreak} day streak</span>
                         </div>
                     </div>
                 </div>
@@ -170,9 +168,7 @@ function Profile() {
                 </div>
             </div>
 
-            {/* Tab content */}
             <div className="pf-card pf-content-card">
-
                 {tab === "overview" && (
                     <div className="pf-overview">
                         <p className="pf-card-label">Gamification Overview</p>
@@ -199,8 +195,8 @@ function Profile() {
                             </div>
                         </div>
                         <div className="pf-stat-grid">
-                            <div className="pf-stat-box"><span className="pf-stat-label">Streak</span><span className="pf-stat-value">{profile.streak} days</span></div>
-                            <div className="pf-stat-box"><span className="pf-stat-label">Total XP</span><span className="pf-stat-value">{profile.exp?.toLocaleString()}</span></div>
+                            <div className="pf-stat-box"><span className="pf-stat-label">Streak</span><span className="pf-stat-value">{game?.currentStreak?.toLocaleString() || 0 } {game?.currentStreak ? 'days' : 'day'}</span></div>
+                            <div className="pf-stat-box"><span className="pf-stat-label">Total XP</span><span className="pf-stat-value">{game?.exp_points?.toLocaleString()}</span></div>
                             <div className="pf-stat-box"><span className="pf-stat-label">Friends</span><span className="pf-stat-value">{friends.length}</span></div>
                             <div className="pf-stat-box"><span className="pf-stat-label">Achievements</span><span className="pf-stat-value">{achievements.length}</span></div>
                         </div>
@@ -243,7 +239,6 @@ function Profile() {
                         {friends.length === 0 && <p className="pf-empty">No friends yet.</p>}
                         {friends.map(friend => (
                             <div key={friend.userId} className="pf-friend-row">
-                                {/* Clickable avatar + name area */}
                                 <div
                                     className="pf-friend-clickable"
                                     onClick={() => navigate(`/friend/${friend.userId}`)}
@@ -253,7 +248,6 @@ function Profile() {
                                     </div>
                                     <span className="pf-friend-name">{friend.username}</span>
                                 </div>
-                                {/* Actions stay separate so they don't trigger navigation */}
                                 <div className="pf-friend-actions">
                                     <button
                                         className="pf-btn-ghost"
@@ -302,7 +296,6 @@ function Profile() {
                 )}
             </div>
 
-            {/* Edit modal */}
             {showEdit && (
                 <div className="pf-modal-overlay" onClick={() => setShowEdit(false)}>
                     <div className="pf-modal" onClick={e => e.stopPropagation()}>
@@ -319,7 +312,6 @@ function Profile() {
                 </div>
             )}
 
-            {/* Invite modal */}
             {showInvite && (
                 <div className="pf-modal-overlay" onClick={() => setShowInvite(false)}>
                     <div className="pf-modal" onClick={e => e.stopPropagation()}>

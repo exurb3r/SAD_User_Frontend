@@ -2,6 +2,8 @@ import React, { useState, useRef } from 'react';
 import axios from "axios";
 import { useNavigate, Navigate, NavLink } from "react-router-dom";
 import "../assets/Login.css";
+import useAuthStore from '../store/useAuthStore';
+import api from '../api/axiosInstance';
 
 const MASKED_PHONE = "0951*********90";
 const HARDCODED_CODE = "999999";
@@ -208,23 +210,22 @@ function LogIn() {
     const [show2FA, setShow2FA] = useState(false);
     const [twoFAError, setTwoFAError] = useState('');
     const [resendMsg, setResendMsg] = useState('');
-    const [pendingData, setPendingData] = useState(null);
     const [verified, setVerified] = useState(false);
     const navigate = useNavigate();
 
-    const token = localStorage.getItem("token");
-    if (token) return <Navigate to="/dashboard" replace />;
+    const { isAuthenticated, isLoading, setAuthData } = useAuthStore(); 
+    if (isLoading) return null;
+    if (isAuthenticated) return <Navigate to="/dashboard" replace />;
 
     async function getUser(event) {
         event.preventDefault();
         setError('');
         setLoading(true);
         try {
-            const response = await axios.post("https://sad-backend-armztronggym.onrender.com/users/auth/login", {
+            await api.post('/users/auth/login', {
                 email: inputEmail,
                 password: inputPassword
             });
-            setPendingData(response.data);
             setShow2FA(true);
         } catch (err) {
             setError(err.response?.data?.message || "Invalid email or password.");
@@ -236,13 +237,13 @@ function LogIn() {
     function handleVerify(enteredCode) {
         if (enteredCode === HARDCODED_CODE) {
             setVerified(true);
-            setTimeout(() => {
-                localStorage.setItem("token", pendingData.token);
-                localStorage.setItem("userCredentials", JSON.stringify(pendingData.user));
-                navigate("/dashboard");
+            setTimeout(async () => {
+                const res = await api.get('/users/auth/me');
+                setAuthData({ user: res.data.user, game: res.data.game });
+                navigate('/dashboard');
             }, 2500);
         } else {
-            setTwoFAError("Incorrect code. Please try again.");
+            setTwoFAError('Incorrect code. Please try again.');
         }
     }
 

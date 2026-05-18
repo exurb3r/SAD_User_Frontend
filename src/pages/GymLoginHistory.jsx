@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import FullCalendar from "@fullcalendar/react";
 import dayGridPlugin from "@fullcalendar/daygrid";
+import api from '../api/axiosInstance';
 import '../assets/GymStatus.css';
 
 function GymLoginHistory() {
@@ -9,23 +10,18 @@ function GymLoginHistory() {
   const [events,      setEvents]      = useState([]);
 
   useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const token = localStorage.getItem("token");
-        const res   = await fetch("https://sad-backend-armztronggym.onrender.com/users/gymhistory", {
-          headers: { "Authorization": `Bearer ${token}` }
-        });
-        const data = await res.json();
-        setMemberships(data.memberships || []);
-        setLogs(data.logs              || []);
-        setEvents(data.calendarEvents  || []);
-      } catch (err) {
-        console.error(err);
-      }
-    };
-    fetchData();
+      const fetchData = async () => {
+          try {
+              const { data } = await api.get('/users/gymhistory');
+              setMemberships(data.memberships || []);
+              setLogs(data.logs             || []);
+              setEvents(data.calendarEvents || []);
+          } catch (err) {
+              console.error(err);
+          }
+      };
+      fetchData();
   }, []);
-
   const fmt = (d) => d
     ? new Date(d).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
     : "N/A";

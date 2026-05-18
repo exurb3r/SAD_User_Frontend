@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import '../assets/Notes.css';
+import api from '../api/axiosInstance';
 
 function NotesGym() {
     const [title, setTitle] = useState('');
@@ -19,9 +20,7 @@ function NotesGym() {
     async function getNote() {
         try {
             setLoading(true);
-            const response = await fetch("https://sad-backend-armztronggym.onrender.com/users/fitnessnotes", { headers: authHeader });
-            if (!response.ok) throw new Error('Failed to fetch notes');
-            const data = await response.json();
+            const { data } = await api.get('/users/fitnessnotes', { headers: authHeader });
             setNoteList(data.notes || []);
         } catch (err) {
             console.error(err);
@@ -37,46 +36,41 @@ function NotesGym() {
         event.preventDefault();
         if (!title || !description) return;
         try {
-            const response = await fetch("https://sad-backend-armztronggym.onrender.com/users/fitnessnotes", {
-                method: "POST",
-                headers: authHeader,
-                body: JSON.stringify({ title, description })
-            });
-            if (!response.ok) throw new Error('Failed to add note');
-            const updates = await response.json();
+            const { data } = await api.post('/users/fitnessnotes', { title, description }, { headers: authHeader });
             setTitle('');
             setDescription('');
-            setNoteList(updates.notes);
+            setNoteList(data.notes || []);
         } catch (err) { console.error(err); }
     }
 
     async function deleteNote(noteId) {
         try {
-            const response = await fetch("https://sad-backend-armztronggym.onrender.com/users/fitnessnotes", {
-                method: "DELETE",
-                headers: authHeader,
-                body: JSON.stringify({ noteId })
-            });
-            if (!response.ok) throw new Error('Failed to delete note');
-            const updates = await response.json();
-            setNoteList(updates.notes);
-        } catch (err) { console.error(err); }
+            const { data } = await api.delete(`/users/fitnessnotes/${noteId}`, { headers: authHeader });
+            setNoteList(data.notes || []);
+        } catch (err) {
+            console.error(err);
+        }
     }
 
     async function updateNote(noteId) {
         try {
-            const response = await fetch("https://sad-backend-armztronggym.onrender.com/users/fitnessnotes", {
-                method: "PATCH",
-                headers: authHeader,
-                body: JSON.stringify({ noteId, title: editTitle, description: editDescription })
-            });
-            if (!response.ok) throw new Error('Failed to update note');
-            const updates = await response.json();
-            setNoteList(updates.notes);
+            const { data } = await api.patch(`/users/fitnessnotes/${noteId}`, { title: editTitle, description: editDescription }, { headers: authHeader });
+            setNoteList(data.notes || []);
             setEditingId(null);
-        } catch (err) { console.error(err); }
+        } catch (err) {
+            console.error(err);
+        }
     }
 
+    async function updateNote(noteId) {
+        try {
+            const { data } = await api.patch(`/users/fitnessnotes/${noteId}`, { title: editTitle, description: editDescription }, { headers: authHeader });
+            setNoteList(data.notes || []);
+            setEditingId(null);
+        } catch (err) {
+            console.error(err);
+        }
+    }
     return (
         <div className="notes-page">
 

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import '../assets/Community.css';
+import api from '../api/axiosInstance';
 
 const DUMMY_COACHES = [
     { name: "Coach Marco", role: "Strength & Conditioning", avatar: "M", bio: "10 years coaching competitive athletes. Specializes in powerlifting and hypertrophy." },
@@ -8,50 +9,40 @@ const DUMMY_COACHES = [
 ];
 
 function Community() {
-    const [users, setUsers] = useState([]);
+    const [users, setUsers]               = useState([]);
     const [announcements, setAnnouncements] = useState([]);
     const [sentRequests, setSentRequests] = useState([]);
-    const [search, setSearch] = useState("");
+    const [search, setSearch]             = useState("");
 
     useEffect(() => {
-        fetch("https://sad-backend-armztronggym.onrender.com/users/community/users", {
-            headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
-        })
-        .then(res => res.json())
-        .then(data => {
-            setUsers(data);
-            setSentRequests(data.filter(u => u.requestSent).map(u => u.email));
-        })
-        .catch(err => console.log(err));
-
-        fetch("https://sad-backend-armztronggym.onrender.com/users/community/announcements", {
-            headers: { Authorization: `Bearer ${localStorage.getItem("token")}` }
-        })
-        .then(res => res.json())
-        .then(data => setAnnouncements(data))
-        .catch(err => console.log(err));
+        const fetchData = async () => {
+            try {
+                const [usersRes, announcementsRes] = await Promise.all([
+                    api.get('/users/community/users'),
+                    api.get('/users/community/announcements'),
+                ]);
+                setUsers(usersRes.data);
+                setSentRequests(usersRes.data.filter(u => u.requestSent).map(u => u.email));
+                setAnnouncements(announcementsRes.data);
+            } catch (err) {
+                console.error(err);
+            }
+        };
+        fetchData();
     }, []);
 
     const addFriend = async (email) => {
         try {
-            await fetch("https://sad-backend-armztronggym.onrender.com/users/community/addfriend", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` },
-                body: JSON.stringify({ email })
-            });
+            await api.post('/users/community/addfriend', { email });
             setSentRequests(prev => [...prev, email]);
-        } catch (err) { console.log(err); }
+        } catch (err) { console.error(err); }
     };
 
     const cancelRequest = async (email) => {
         try {
-            await fetch("https://sad-backend-armztronggym.onrender.com/users/community/cancelrequest", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", Authorization: `Bearer ${localStorage.getItem("token")}` },
-                body: JSON.stringify({ email })
-            });
+            await api.post('/users/community/cancelrequest', { email });
             setSentRequests(prev => prev.filter(e => e !== email));
-        } catch (err) { console.log(err); }
+        } catch (err) { console.error(err); }
     };
 
     const filteredUsers = users.filter(u =>
