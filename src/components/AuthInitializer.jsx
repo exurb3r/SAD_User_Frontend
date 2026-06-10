@@ -7,7 +7,7 @@ function AuthInitializer({ children }) {
     
     useEffect(() => {
         setLoading(true);
-
+       
         api.get('/users/auth/me')
             .then(res => setAuthData(res.data))
             .catch(() => clearUser())

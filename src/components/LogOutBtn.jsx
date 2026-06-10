@@ -7,8 +7,8 @@ function LogOutBtn() {
     const clearUser = useAuthStore(state => state.clearUser);
 
     const handleLogout = async () => {
-        await api.post('/users/auth/logout'); // clears the httpOnly cookie
-        clearUser();                          // clears Zustand store
+        await api.post('/users/auth/logout');
+        clearUser();                       
         navigate("/login");
     }
 

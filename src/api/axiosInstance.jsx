@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-    baseURL: 'http://localhost:5000', // https://sad-user-frontend.vercel.app/
+    baseURL: 'https://sad-backend-armztronggym.onrender.com',
     withCredentials: true,
 });
 
